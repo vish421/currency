@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currency Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .converter-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            max-width: 500px;
+            width: 100%;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+            line-height: 1.4;
+        }
+
+        .converter-body {
+            padding: 30px;
+        }
+
+        .currency-group {
+            margin-bottom: 20px;
+        }
+
+        .currency-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .currency-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .amount-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            transition: border-color 0.3s;
+            background: white;
+            color: #333;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .amount-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Ensure input is always enabled */
+        .amount-input:disabled,
+        .amount-input[readonly] {
+            background: #f8f8f8;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .currency-select {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+            min-width: 120px;
+        }
+
+        .currency-select option.no-results {
+            color: #999;
+            font-style: italic;
+        }
+
+        .swap-button {
+            display: block;
+            margin: 20px auto;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .swap-button:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #6a4291 100%);
+            transform: scale(1.05);
+        }
+
+        .swap-button:active {
+            transform: scale(0.95);
+        }
+
+        .convert-button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        .convert-button:hover {
+            background: linear-gradient(135deg, #218838 0%, #1aa179 100%);
+            transform: translateY(-2px);
+        }
+
+        .convert-button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #28a745;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-amount {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+
+        .result-rate {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .result-date {
+            font-size: 0.8em;
+            color: #999;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        .search-container {
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 40px 12px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        .clear-search {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #999;
+            font-size: 1.2em;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .clear-search:hover {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status.ready {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .converter-container {
+                max-width: 100%;
+                border-radius: 15px;
+            }
+
+            .header h1 {
+                font-size: 1.5em;
+            }
+
+            .converter-body {
+                padding: 20px;
+            }
+
+            .amount-input {
+                font-size: 1.1em;
+                padding: 12px;
+            }
+
+            .currency-select {
+                padding: 12px;
+                font-size: 1em;
+                min-width: 100px;
+            }
+
+            .convert-button {
+                padding: 15px;
+                font-size: 1.1em;
+            }
+
+            .result-amount {
+                font-size: 1.5em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .converter-container {
+                border-radius: 12px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            }
+
+            .header {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 1.3em;
+                margin-bottom: 3px;
+            }
+
+            .header p {
+                font-size: 0.8em;
+            }
+
+            .converter-body {
+                padding: 15px;
+            }
+
+            .currency-input {
+                gap: 8px;
+            }
+
+            .amount-input {
+                font-size: 1em;
+                padding: 10px;
+            }
+
+            .currency-select {
+                padding: 10px;
+                font-size: 0.9em;
+                min-width: 90px;
+            }
+
+            .swap-button {
+                padding: 10px 15px;
+                font-size: 0.9em;
+            }
+
+            .convert-button {
+                padding: 12px;
+                font-size: 1em;
+            }
+
+            .result {
+                padding: 15px;
+            }
+
+            .result-amount {
+                font-size: 1.3em;
+            }
+
+            .result-rate {
+                font-size: 0.8em;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .header h1 {
+                font-size: 1.2em;
+            }
+
+            .amount-input {
+                font-size: 0.9em;
+                padding: 8px;
+            }
+
+            .currency-select {
+                padding: 8px;
+                font-size: 0.8em;
+                min-width: 80px;
+            }
+
+            .swap-button {
+                padding: 8px 12px;
+                font-size: 0.8em;
+            }
+
+            .convert-button {
+                padding: 10px;
+                font-size: 0.9em;
+            }
+
+            .result-amount {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="converter-container">
+        <div class="header">
+            <h1>💱 Currency Converter</h1>
+            <p>Convert between 150+ world currencies<br>with real-time exchange rates</p>
+        </div>
+
+        <div class="converter-body">
+            <div class="search-container">
+                <input type="text" id="currencySearch" class="search-input" placeholder="🔍 Search currencies by name or code...">
+                <button class="clear-search" onclick="clearSearch()">×</button>
+            </div>
+
+            <div class="currency-group">
+                <label for="fromAmount">From</label>
+                <div class="currency-input">
+                    <input type="text" id="fromAmount" class="amount-input" placeholder="Enter amount" pattern="[0-9]*[.,]?[0-9]*" inputmode="decimal">
+                    <select id="fromCurrency" class="currency-select">
+                        <option value="USD">USD - United States Dollar</option>
+                        <option value="EUR">EUR - Euro</option>
+                        <option value="GBP">GBP - British Pound Sterling</option>
+                        <option value="INR">INR - Indian Rupee</option>
+                        <option value="JPY">JPY - Japanese Yen</option>
+                        <option value="CAD">CAD - Canadian Dollar</option>
+                        <option value="AUD">AUD - Australian Dollar</option>
+                        <option value="CHF">CHF - Swiss Franc</option>
+                        <option value="CNY">CNY - Chinese Yuan</option>
+                        <option value="SEK">SEK - Swedish Krona</option>
+                        <option value="NZD">NZD - New Zealand Dollar</option>
+                        <option value="MXN">MXN - Mexican Peso</option>
+                        <option value="SGD">SGD - Singapore Dollar</option>
+                        <option value="HKD">HKD - Hong Kong Dollar</option>
+                        <option value="NOK">NOK - Norwegian Krone</option>
+                        <option value="KRW">KRW - South Korean Won</option>
+                        <option value="TRY">TRY - Turkish Lira</option>
+                        <option value="RUB">RUB - Russian Ruble</option>
+                        <option value="BRL">BRL - Brazilian Real</option>
+                        <option value="ZAR">ZAR - South African Rand</option>
+                        <option value="AED">AED - UAE Dirham</option>
+                        <option value="AFN">AFN - Afghan Afghani</option>
+                        <option value="ALL">ALL - Albanian Lek</option>
+                        <option value="AMD">AMD - Armenian Dram</option>
+                        <option value="ANG">ANG - Netherlands Antillean Guilder</option>
+                        <option value="AOA">AOA - Angolan Kwanza</option>
+                        <option value="ARS">ARS - Argentine Peso</option>
+                        <option value="AWG">AWG - Aruban Florin</option>
+                        <option value="AZN">AZN - Azerbaijani Manat</option>
+                        <option value="BAM">BAM - Bosnia-Herzegovina Convertible Mark</option>
+                        <option value="BBD">BBD - Barbadian Dollar</option>
+                        <option value="BDT">BDT - Bangladeshi Taka</option>
+                        <option value="BGN">BGN - Bulgarian Lev</option>
+                        <option value="BHD">BHD - Bahraini Dinar</option>
+                        <option value="BIF">BIF - Burundian Franc</option>
+                        <option value="BMD">BMD - Bermudan Dollar</option>
+                        <option value="BND">BND - Brunei Dollar</option>
+                        <option value="BOB">BOB - Bolivian Boliviano</option>
+                        <option value="BSD">BSD - Bahamian Dollar</option>
+                        <option value="BTN">BTN - Bhutanese Ngultrum</option>
+                        <option value="BWP">BWP - Botswanan Pula</option>
+                        <option value="BYN">BYN - Belarusian Ruble</option>
+                        <option value="BZD">BZD - Belize Dollar</option>
+                        <option value="CDF">CDF - Congolese Franc</option>
+                        <option value="CLP">CLP - Chilean Peso</option>
+                        <option value="COP">COP - Colombian Peso</option>
+                        <option value="CRC">CRC - Costa Rican Colón</option>
+                        <option value="CUP">CUP - Cuban Peso</option>
+                        <option value="CVE">CVE - Cape Verdean Escudo</option>
+                        <option value="CZK">CZK - Czech Republic Koruna</option>
+                        <option value="DJF">DJF - Djiboutian Franc</option>
+                        <option value="DKK">DKK - Danish Krone</option>
+                        <option value="DOP">DOP - Dominican Peso</option>
+                        <option value="DZD">DZD - Algerian Dinar</option>
+                        <option value="EGP">EGP - Egyptian Pound</option>
+                        <option value="ERN">ERN - Eritrean Nakfa</option>
+                        <option value="ETB">ETB - Ethiopian Birr</option>
+                        <option value="FJD">FJD - Fijian Dollar</option>
+                        <option value="FKP">FKP - Falkland Islands Pound</option>
+                        <option value="FOK">FOK - Faroese Króna</option>
+                        <option value="GEL">GEL - Georgian Lari</option>
+                        <option value="GGP">GGP - Guernsey Pound</option>
+                        <option value="GHS">GHS - Ghanaian Cedi</option>
+                        <option value="GIP">GIP - Gibraltar Pound</option>
+                        <option value="GMD">GMD - Gambian Dalasi</option>
+                        <option value="GNF">GNF - Guinean Franc</option>
+                        <option value="GTQ">GTQ - Guatemalan Quetzal</option>
+                        <option value="GYD">GYD - Guyanaese Dollar</option>
+                        <option value="HNL">HNL - Honduran Lempira</option>
+                        <option value="HRK">HRK - Croatian Kuna</option>
+                        <option value="HTG">HTG - Haitian Gourde</option>
+                        <option value="HUF">HUF - Hungarian Forint</option>
+                        <option value="IDR">IDR - Indonesian Rupiah</option>
+                        <option value="ILS">ILS - Israeli New Shekel</option>
+                        <option value="IMP">IMP - Isle of Man Pound</option>
+                        <option value="IQD">IQD - Iraqi Dinar</option>
+                        <option value="IRR">IRR - Iranian Rial</option>
+                        <option value="ISK">ISK - Icelandic Króna</option>
+                        <option value="JEP">JEP - Jersey Pound</option>
+                        <option value="JMD">JMD - Jamaican Dollar</option>
+                        <option value="JOD">JOD - Jordanian Dinar</option>
+                        <option value="KES">KES - Kenyan Shilling</option>
+                        <option value="KGS">KGS - Kyrgystani Som</option>
+                        <option value="KHR">KHR - Cambodian Riel</option>
+                        <option value="KID">KID - Kiribati Dollar</option>
+                        <option value="KMF">KMF - Comorian Franc</option>
+                        <option value="KWD">KWD - Kuwaiti Dinar</option>
+                        <option value="KYD">KYD - Cayman Islands Dollar</option>
+                        <option value="KZT">KZT - Kazakhstani Tenge</option>
+                        <option value="LAK">LAK - Laotian Kip</option>
+                        <option value="LBP">LBP - Lebanese Pound</option>
+                        <option value="LKR">LKR - Sri Lankan Rupee</option>
+                        <option value="LRD">LRD - Liberian Dollar</option>
+                        <option value="LSL">LSL - Lesotho Loti</option>
+                        <option value="LYD">LYD - Libyan Dinar</option>
+                        <option value="MAD">MAD - Moroccan Dirham</option>
+                        <option value="MDL">MDL - Moldovan Leu</option>
+                        <option value="MGA">MGA - Malagasy Ariary</option>
+                        <option value="MKD">MKD - Macedonian Denar</option>
+                        <option value="MMK">MMK - Myanma Kyat</option>
+                        <option value="MNT">MNT - Mongolian Tugrik</option>
+                        <option value="MOP">MOP - Macanese Pataca</option>
+                        <option value="MRU">MRU - Mauritanian Ouguiya</option>
+                        <option value="MUR">MUR - Mauritian Rupee</option>
+                        <option value="MVR">MVR - Maldivian Rufiyaa</option>
+                        <option value="MWK">MWK - Malawian Kwacha</option>
+                        <option value="MYR">MYR - Malaysian Ringgit</option>
+                        <option value="MZN">MZN - Mozambican Metical</option>
+                        <option value="NAD">NAD - Namibian Dollar</option>
+                        <option value="NGN">NGN - Nigerian Naira</option>
+                        <option value="NIO">NIO - Nicaraguan Córdoba</option>
+                        <option value="NPR">NPR - Nepalese Rupee</option>
+                        <option value="OMR">OMR - Omani Rial</option>
+                        <option value="PAB">PAB - Panamanian Balboa</option>
+                        <option value="PEN">PEN - Peruvian Nuevo Sol</option>
+                        <option value="PGK">PGK - Papua New Guinean Kina</option>
+                        <option value="PHP">PHP - Philippine Peso</option>
+                        <option value="PKR">PKR - Pakistani Rupee</option>
+                        <option value="PLN">PLN - Polish Złoty</option>
+                        <option value="PYG">PYG - Paraguayan Guarani</option>
+                        <option value="QAR">QAR - Qatari Rial</option>
+                        <option value="RON">RON - Romanian Leu</option>
+                        <option value="RSD">RSD - Serbian Dinar</option>
+                        <option value="RWF">RWF - Rwandan Franc</option>
+                        <option value="SAR">SAR - Saudi Riyal</option>
+                        <option value="SBD">SBD - Solomon Islands Dollar</option>
+                        <option value="SCR">SCR - Seychellois Rupee</option>
+                        <option value="SDG">SDG - Sudanese Pound</option>
+                        <option value="SHP">SHP - Saint Helena Pound</option>
+                        <option value="SLE">SLE - Sierra Leonean Leone</option>
+                        <option value="SOS">SOS - Somali Shilling</option>
+                        <option value="SRD">SRD - Surinamese Dollar</option>
+                        <option value="SSP">SSP - South Sudanese Pound</option>
+                        <option value="STN">STN - São Tomé and Príncipe Dobra</option>
+                        <option value="SYP">SYP - Syrian Pound</option>
+                        <option value="SZL">SZL - Swazi Lilangeni</option>
+                        <option value="THB">THB - Thai Baht</option>
+                        <option value="TJS">TJS - Tajikistani Somoni</option>
+                        <option value="TMT">TMT - Turkmenistani Manat</option>
+                        <option value="TND">TND - Tunisian Dinar</option>
+                        <option value="TOP">TOP - Tongan Paʻanga</option>
+                        <option value="TTD">TTD - Trinidad and Tobago Dollar</option>
+                        <option value="TVD">TVD - Tuvaluan Dollar</option>
+                        <option value="TWD">TWD - New Taiwan Dollar</option>
+                        <option value="TZS">TZS - Tanzanian Shilling</option>
+                        <option value="UAH">UAH - Ukrainian Hryvnia</option>
+                        <option value="UGX">UGX - Ugandan Shilling</option>
+                        <option value="UYU">UYU - Uruguayan Peso</option>
+                        <option value="UZS">UZS - Uzbekistan Som</option>
+                        <option value="VES">VES - Venezuelan Bolívar Soberano</option>
+                        <option value="VND">VND - Vietnamese Dong</option>
+                        <option value="VUV">VUV - Vanuatu Vatu</option>
+                        <option value="WST">WST - Samoan Tala</option>
+                        <option value="XAF">XAF - Central African CFA Franc</option>
+                        <option value="XCD">XCD - East Caribbean Dollar</option>
+                        <option value="XDR">XDR - Special Drawing Rights</option>
+                        <option value="XOF">XOF - West African CFA Franc</option>
+                        <option value="XPF">XPF - CFP Franc</option>
+                        <option value="YER">YER - Yemeni Rial</option>
+                        <option value="ZMW">ZMW - Zambian Kwacha</option>
+                        <option value="ZWL">ZWL - Zimbabwean Dollar</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="swap-button" onclick="swapCurrencies()">🔄 Swap Currencies</button>
+
+            <div class="currency-group">
+                <label for="toAmount">To</label>
+                <div class="currency-input">
+                    <input type="number" id="toAmount" class="amount-input" placeholder="Converted amount" readonly>
+                    <select id="toCurrency" class="currency-select">
+                        <option value="INR">INR - Indian Rupee</option>
+                        <option value="USD">USD - United States Dollar</option>
+                        <option value="EUR">EUR - Euro</option>
+                        <option value="GBP">GBP - British Pound Sterling</option>
+                        <option value="JPY">JPY - Japanese Yen</option>
+                        <option value="CAD">CAD - Canadian Dollar</option>
+                        <option value="AUD">AUD - Australian Dollar</option>
+                        <option value="CHF">CHF - Swiss Franc</option>
+                        <option value="CNY">CNY - Chinese Yuan</option>
+                        <option value="SEK">SEK - Swedish Krona</option>
+                        <option value="NZD">NZD - New Zealand Dollar</option>
+                        <option value="MXN">MXN - Mexican Peso</option>
+                        <option value="SGD">SGD - Singapore Dollar</option>
+                        <option value="HKD">HKD - Hong Kong Dollar</option>
+                        <option value="NOK">NOK - Norwegian Krone</option>
+                        <option value="KRW">KRW - South Korean Won</option>
+                        <option value="TRY">TRY - Turkish Lira</option>
+                        <option value="RUB">RUB - Russian Ruble</option>
+                        <option value="BRL">BRL - Brazilian Real</option>
+                        <option value="ZAR">ZAR - South African Rand</option>
+                        <option value="AED">AED - UAE Dirham</option>
+                        <option value="AFN">AFN - Afghan Afghani</option>
+                        <option value="ALL">ALL - Albanian Lek</option>
+                        <option value="AMD">AMD - Armenian Dram</option>
+                        <option value="ANG">ANG - Netherlands Antillean Guilder</option>
+                        <option value="AOA">AOA - Angolan Kwanza</option>
+                        <option value="ARS">ARS - Argentine Peso</option>
+                        <option value="AWG">AWG - Aruban Florin</option>
+                        <option value="AZN">AZN - Azerbaijani Manat</option>
+                        <option value="BAM">BAM - Bosnia-Herzegovina Convertible Mark</option>
+                        <option value="BBD">BBD - Barbadian Dollar</option>
+                        <option value="BDT">BDT - Bangladeshi Taka</option>
+                        <option value="BGN">BGN - Bulgarian Lev</option>
+                        <option value="BHD">BHD - Bahraini Dinar</option>
+                        <option value="BIF">BIF - Burundian Franc</option>
+                        <option value="BMD">BMD - Bermudan Dollar</option>
+                        <option value="BND">BND - Brunei Dollar</option>
+                        <option value="BOB">BOB - Bolivian Boliviano</option>
+                        <option value="BSD">BSD - Bahamian Dollar</option>
+                        <option value="BTN">BTN - Bhutanese Ngultrum</option>
+                        <option value="BWP">BWP - Botswanan Pula</option>
+                        <option value="BYN">BYN - Belarusian Ruble</option>
+                        <option value="BZD">BZD - Belize Dollar</option>
+                        <option value="CDF">CDF - Congolese Franc</option>
+                        <option value="CLP">CLP - Chilean Peso</option>
+                        <option value="COP">COP - Colombian Peso</option>
+                        <option value="CRC">CRC - Costa Rican Colón</option>
+                        <option value="CUP">CUP - Cuban Peso</option>
+                        <option value="CVE">CVE - Cape Verdean Escudo</option>
+                        <option value="CZK">CZK - Czech Republic Koruna</option>
+                        <option value="DJF">DJF - Djiboutian Franc</option>
+                        <option value="DKK">DKK - Danish Krone</option>
+                        <option value="DOP">DOP - Dominican Peso</option>
+                        <option value="DZD">DZD - Algerian Dinar</option>
+                        <option value="EGP">EGP - Egyptian Pound</option>
+                        <option value="ERN">ERN - Eritrean Nakfa</option>
+                        <option value="ETB">ETB - Ethiopian Birr</option>
+                        <option value="FJD">FJD - Fijian Dollar</option>
+                        <option value="FKP">FKP - Falkland Islands Pound</option>
+                        <option value="FOK">FOK - Faroese Króna</option>
+                        <option value="GEL">GEL - Georgian Lari</option>
+                        <option value="GGP">GGP - Guernsey Pound</option>
+                        <option value="GHS">GHS - Ghanaian Cedi</option>
+                        <option value="GIP">GIP - Gibraltar Pound</option>
+                        <option value="GMD">GMD - Gambian Dalasi</option>
+                        <option value="GNF">GNF - Guinean Franc</option>
+                        <option value="GTQ">GTQ - Guatemalan Quetzal</option>
+                        <option value="GYD">GYD - Guyanaese Dollar</option>
+                        <option value="HNL">HNL - Honduran Lempira</option>
+                        <option value="HRK">HRK - Croatian Kuna</option>
+                        <option value="HTG">HTG - Haitian Gourde</option>
+                        <option value="HUF">HUF - Hungarian Forint</option>
+                        <option value="IDR">IDR - Indonesian Rupiah</option>
+                        <option value="ILS">ILS - Israeli New Shekel</option>
+                        <option value="IMP">IMP - Isle of Man Pound</option>
+                        <option value="IQD">IQD - Iraqi Dinar</option>
+                        <option value="IRR">IRR - Iranian Rial</option>
+                        <option value="ISK">ISK - Icelandic Króna</option>
+                        <option value="JEP">JEP - Jersey Pound</option>
+                        <option value="JMD">JMD - Jamaican Dollar</option>
+                        <option value="JOD">JOD - Jordanian Dinar</option>
+                        <option value="KES">KES - Kenyan Shilling</option>
+                        <option value="KGS">KGS - Kyrgystani Som</option>
+                        <option value="KHR">KHR - Cambodian Riel</option>
+                        <option value="KID">KID - Kiribati Dollar</option>
+                        <option value="KMF">KMF - Comorian Franc</option>
+                        <option value="KWD">KWD - Kuwaiti Dinar</option>
+                        <option value="KYD">KYD - Cayman Islands Dollar</option>
+                        <option value="KZT">KZT - Kazakhstani Tenge</option>
+                        <option value="LAK">LAK - Laotian Kip</option>
+                        <option value="LBP">LBP - Lebanese Pound</option>
+                        <option value="LKR">LKR - Sri Lankan Rupee</option>
+                        <option value="LRD">LRD - Liberian Dollar</option>
+                        <option value="LSL">LSL - Lesotho Loti</option>
+                        <option value="LYD">LYD - Libyan Dinar</option>
+                        <option value="MAD">MAD - Moroccan Dirham</option>
+                        <option value="MDL">MDL - Moldovan Leu</option>
+                        <option value="MGA">MGA - Malagasy Ariary</option>
+                        <option value="MKD">MKD - Macedonian Denar</option>
+                        <option value="MMK">MMK - Myanma Kyat</option>
+                        <option value="MNT">MNT - Mongolian Tugrik</option>
+                        <option value="MOP">MOP - Macanese Pataca</option>
+                        <option value="MRU">MRU - Mauritanian Ouguiya</option>
+                        <option value="MUR">MUR - Mauritian Rupee</option>
+                        <option value="MVR">MVR - Maldivian Rufiyaa</option>
+                        <option value="MWK">MWK - Malawian Kwacha</option>
+                        <option value="MYR">MYR - Malaysian Ringgit</option>
+                        <option value="MZN">MZN - Mozambican Metical</option>
+                        <option value="NAD">NAD - Namibian Dollar</option>
+                        <option value="NGN">NGN - Nigerian Naira</option>
+                        <option value="NIO">NIO - Nicaraguan Córdoba</option>
+                        <option value="NPR">NPR - Nepalese Rupee</option>
+                        <option value="OMR">OMR - Omani Rial</option>
+                        <option value="PAB">PAB - Panamanian Balboa</option>
+                        <option value="PEN">PEN - Peruvian Nuevo Sol</option>
+                        <option value="PGK">PGK - Papua New Guinean Kina</option>
+                        <option value="PHP">PHP - Philippine Peso</option>
+                        <option value="PKR">PKR - Pakistani Rupee</option>
+                        <option value="PLN">PLN - Polish Złoty</option>
+                        <option value="PYG">PYG - Paraguayan Guarani</option>
+                        <option value="QAR">QAR - Qatari Rial</option>
+                        <option value="RON">RON - Romanian Leu</option>
+                        <option value="RSD">RSD - Serbian Dinar</option>
+                        <option value="RWF">RWF - Rwandan Franc</option>
+                        <option value="SAR">SAR - Saudi Riyal</option>
+                        <option value="SBD">SBD - Solomon Islands Dollar</option>
+                        <option value="SCR">SCR - Seychellois Rupee</option>
+                        <option value="SDG">SDG - Sudanese Pound</option>
+                        <option value="SHP">SHP - Saint Helena Pound</option>
+                        <option value="SLE">SLE - Sierra Leonean Leone</option>
+                        <option value="SOS">SOS - Somali Shilling</option>
+                        <option value="SRD">SRD - Surinamese Dollar</option>
+                        <option value="SSP">SSP - South Sudanese Pound</option>
+                        <option value="STN">STN - São Tomé and Príncipe Dobra</option>
+                        <option value="SYP">SYP - Syrian Pound</option>
+                        <option value="SZL">SZL - Swazi Lilangeni</option>
+                        <option value="THB">THB - Thai Baht</option>
+                        <option value="TJS">TJS - Tajikistani Somoni</option>
+                        <option value="TMT">TMT - Turkmenistani Manat</option>
+                        <option value="TND">TND - Tunisian Dinar</option>
+                        <option value="TOP">TOP - Tongan Paʻanga</option>
+                        <option value="TTD">TTD - Trinidad and Tobago Dollar</option>
+                        <option value="TVD">TVD - Tuvaluan Dollar</option>
+                        <option value="TWD">TWD - New Taiwan Dollar</option>
+                        <option value="TZS">TZS - Tanzanian Shilling</option>
+                        <option value="UAH">UAH - Ukrainian Hryvnia</option>
+                        <option value="UGX">UGX - Ugandan Shilling</option>
+                        <option value="UYU">UYU - Uruguayan Peso</option>
+                        <option value="UZS">UZS - Uzbekistan Som</option>
+                        <option value="VES">VES - Venezuelan Bolívar Soberano</option>
+                        <option value="VND">VND - Vietnamese Dong</option>
+                        <option value="VUV">VUV - Vanuatu Vatu</option>
+                        <option value="WST">WST - Samoan Tala</option>
+                        <option value="XAF">XAF - Central African CFA Franc</option>
+                        <option value="XCD">XCD - East Caribbean Dollar</option>
+                        <option value="XDR">XDR - Special Drawing Rights</option>
+                        <option value="XOF">XOF - West African CFA Franc</option>
+                        <option value="XPF">XPF - CFP Franc</option>
+                        <option value="YER">YER - Yemeni Rial</option>
+                        <option value="ZMW">ZMW - Zambian Kwacha</option>
+                        <option value="ZWL">ZWL - Zimbabwean Dollar</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="convert-button" onclick="convertCurrency()">Convert Currency</button>
+
+            <div id="status" class="status loading">Loading exchange rates...</div>
+
+            <div id="loading" class="loading">Converting...</div>
+
+            <div id="result" class="result">
+                <div class="result-amount" id="resultAmount"></div>
+                <div class="result-rate" id="resultRate"></div>
+                <div class="result-date" id="resultDate"></div>
+            </div>
+
+            <div id="error" class="error">
+                Unable to convert currency. Please check your internet connection and try again.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let exchangeRates = {};
+        let lastUpdate = null;
+
+        // Load exchange rates on page load
+        window.addEventListener('load', () => {
+            // Ensure input is enabled
+            document.getElementById('fromAmount').disabled = false;
+            document.getElementById('fromAmount').readOnly = false;
+            loadExchangeRates();
+        });
+
+        async function loadExchangeRates() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status loading';
+            statusDiv.textContent = 'Loading exchange rates...';
+
+            try {
+                const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+                const data = await response.json();
+                exchangeRates = data.rates;
+                lastUpdate = new Date(data.time_last_updated * 1000);
+
+                statusDiv.className = 'status ready';
+                statusDiv.textContent = 'Exchange rates loaded! Ready to convert.';
+                console.log('Exchange rates loaded successfully');
+            } catch (error) {
+                console.error('Failed to load exchange rates:', error);
+                statusDiv.className = 'status error';
+                statusDiv.textContent = 'Failed to load exchange rates. Please refresh the page.';
+                showError();
+            }
+        }
+
+        function convertCurrency() {
+            const fromAmountText = document.getElementById('fromAmount').value.trim();
+            // Replace comma with dot for European number format
+            const normalizedAmount = fromAmountText.replace(',', '.');
+            const fromAmount = parseFloat(normalizedAmount);
+
+            const fromCurrency = document.getElementById('fromCurrency').value;
+            const toCurrency = document.getElementById('toCurrency').value;
+
+            if (isNaN(fromAmount) || fromAmount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            if (Object.keys(exchangeRates).length === 0) {
+                showError();
+                return;
+            }
+
+            showLoading();
+
+            // Convert to USD first, then to target currency
+            const amountInUSD = fromAmount / exchangeRates[fromCurrency];
+            const convertedAmount = amountInUSD * exchangeRates[toCurrency];
+
+            // Calculate exchange rate
+            const exchangeRate = exchangeRates[toCurrency] / exchangeRates[fromCurrency];
+
+            hideLoading();
+            showResult(convertedAmount, exchangeRate, fromCurrency, toCurrency);
+        }
+
+        function swapCurrencies() {
+            const fromCurrency = document.getElementById('fromCurrency').value;
+            const toCurrency = document.getElementById('toCurrency').value;
+            const fromAmount = document.getElementById('fromAmount').value;
+            const toAmount = document.getElementById('toAmount').value;
+
+            document.getElementById('fromCurrency').value = toCurrency;
+            document.getElementById('toCurrency').value = fromCurrency;
+
+            if (toAmount) {
+                document.getElementById('fromAmount').value = toAmount;
+                document.getElementById('toAmount').value = fromAmount;
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('error').classList.remove('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showResult(amount, rate, fromCurr, toCurr) {
+            const resultDiv = document.getElementById('result');
+            const resultAmount = document.getElementById('resultAmount');
+            const resultRate = document.getElementById('resultRate');
+            const resultDate = document.getElementById('resultDate');
+
+            resultAmount.textContent = `${amount.toFixed(2)} ${toCurr}`;
+            resultRate.textContent = `1 ${fromCurr} = ${rate.toFixed(4)} ${toCurr}`;
+            resultDate.textContent = `Last updated: ${lastUpdate ? lastUpdate.toLocaleString() : 'Unknown'}`;
+
+            resultDiv.classList.add('show');
+        }
+
+        function showError() {
+            document.getElementById('error').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            hideLoading();
+        }
+
+        // Auto-convert when amount changes
+        document.getElementById('fromAmount').addEventListener('input', function() {
+            const value = this.value.trim().replace(',', '.');
+            console.log('Input event fired, value:', this.value, 'normalized:', value);
+            if (value && !isNaN(parseFloat(value)) && parseFloat(value) > 0 && Object.keys(exchangeRates).length > 0) {
+                convertCurrency();
+            } else {
+                document.getElementById('result').classList.remove('show');
+            }
+        });
+
+        // Auto-convert when currency changes
+        document.getElementById('fromCurrency').addEventListener('change', function() {
+            const value = document.getElementById('fromAmount').value.trim().replace(',', '.');
+            if (value && !isNaN(parseFloat(value)) && parseFloat(value) > 0 && Object.keys(exchangeRates).length > 0) {
+                convertCurrency();
+            }
+        });
+
+        document.getElementById('toCurrency').addEventListener('change', function() {
+            const value = document.getElementById('fromAmount').value.trim().replace(',', '.');
+            if (value && !isNaN(parseFloat(value)) && parseFloat(value) > 0 && Object.keys(exchangeRates).length > 0) {
+                convertCurrency();
+            }
+        });
+
+        // Currency search functionality
+        document.getElementById('currencySearch').addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const fromSelect = document.getElementById('fromCurrency');
+            const toSelect = document.getElementById('toCurrency');
+
+            filterCurrencyOptions(fromSelect, searchTerm);
+            filterCurrencyOptions(toSelect, searchTerm);
+        });
+
+        function clearSearch() {
+            document.getElementById('currencySearch').value = '';
+            const fromSelect = document.getElementById('fromCurrency');
+            const toSelect = document.getElementById('toCurrency');
+
+            // Show all options
+            const fromOptions = fromSelect.options;
+            const toOptions = toSelect.options;
+
+            for (let i = 0; i < fromOptions.length; i++) {
+                fromOptions[i].style.display = '';
+            }
+            for (let i = 0; i < toOptions.length; i++) {
+                toOptions[i].style.display = '';
+            }
+
+            // Hide no-results options
+            const noResultsOptions = document.querySelectorAll('.no-results');
+            noResultsOptions.forEach(option => option.style.display = 'none');
+        }
+    </script>
+</body>
+</html>
